@@ -2,7 +2,7 @@
 h1bguru MCP Server — H-1B visa intelligence via Model Context Protocol.
 
 Thin HTTP client that wraps the h1b.guru public API and exposes it as MCP tools.
-All data is sourced from US Department of Labor public disclosure files (FY2020–FY2025).
+All data is sourced from US Department of Labor public disclosure files (FY2023–FY2025).
 
 Usage:
     h1bguru-mcp                     # stdio (default)
@@ -19,7 +19,7 @@ mcp = FastMCP(
     "h1bguru",
     instructions=(
         "H-1B visa intelligence tools powered by h1b.guru. "
-        "Query US Department of Labor public disclosure data (FY2020–FY2025): "
+        "Query US Department of Labor public disclosure data (FY2023–FY2025): "
         "LCA filings, PERM labor certifications, sponsor profiles with filing "
         "stats and wage distributions, and salary benchmarks by occupation. "
         "All data is sourced from DOL OFLC disclosure files and updated quarterly."
@@ -70,7 +70,7 @@ async def search_lca(
     wage_level: str | None = None,
     page: int = 1,
 ) -> str:
-    """Search H-1B LCA (Labor Condition Application) filings from DOL disclosure data (FY2020–FY2025).
+    """Search H-1B LCA (Labor Condition Application) filings from DOL disclosure data (FY2023–FY2025).
 
     Returns matching filings with employer, job title, wage, worksite, and case status.
     Each page returns up to 20 results sorted by wage descending.
@@ -129,7 +129,7 @@ async def search_perm(
     wage_max: float | None = None,
     page: int = 1,
 ) -> str:
-    """Search PERM (permanent labor certification) filings for green card sponsorship (FY2020–FY2025).
+    """Search PERM (permanent labor certification) filings for green card sponsorship (FY2023–FY2025).
 
     PERM is the first step in employer-sponsored green cards. Returns filings with
     employer, job title, wage, worksite, worker citizenship, and processing time.
@@ -234,6 +234,35 @@ async def salary_benchmarks(soc_code: str, state: str | None = None) -> str:
         state: Optional 2-letter state code to filter (e.g. "CA"). If omitted, returns all states with data.
     """
     return await _get("/v1/salary", {"soc_code": soc_code, "state": state})
+
+
+@mcp.tool()
+async def ask(question: str) -> str:
+    """Ask a natural language question about H-1B visa data and get a data-backed answer.
+
+    This is the most powerful tool — it understands plain English questions and
+    translates them to precise database queries. Supports combining multiple filters:
+    employer, job title, location, salary, industry, visa type, and more.
+
+    Examples:
+        "Who sponsors fresh H-1B for software engineers in financial services near Dallas paying $100K+?"
+        "What roles does Tesla sponsor fresh H-1B for, and what's the average salary?"
+        "Cap-exempt sponsors in healthcare near Boston"
+        "Compare Google vs Meta H-1B approval rates"
+
+    Args:
+        question: Natural language question about H-1B sponsors, salaries, filings, or approvals
+    """
+    result = await _post("/v1/ask", {"question": question})
+    data = json.loads(result)
+    # Return a clean response with answer + data table if present
+    response = {"answer": data.get("answer", "")}
+    if data.get("data_table"):
+        response["results"] = data["data_table"][:MAX_RESULTS]
+        response["total_results"] = len(data["data_table"])
+    if data.get("suggestions"):
+        response["suggestions"] = data["suggestions"]
+    return json.dumps(response, default=str)
 
 
 @mcp.tool()

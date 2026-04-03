@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "h1bguru-mcp"
-version = "0.1.0"
+version = "0.2.0"
 description = "MCP server for H-1B visa intelligence — search LCA/PERM filings, sponsor profiles, and salary benchmarks from DOL public data."
 readme = "README.md"
 license = "MIT"
